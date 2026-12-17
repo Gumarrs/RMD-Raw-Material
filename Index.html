@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Master Bahan Baku</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --border: #e2e8f0;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --err: #b91c1c;
+      --err-bg: #fee2e2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: #0f172a;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .sync-badge {
+      font-size: 0.8rem;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      padding: 9px 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .panel {
+      background: var(--surface);
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    select, input, button {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    button.btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.btn-primary:hover { background: var(--primary-hover); }
+
+    button.btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.btn-outline:hover { background: #eff6ff; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+    }
+
+    .card.ok { border-left-color: var(--ok); }
+    .card.err { border-left-color: var(--err); }
+    .card.warn { border-left-color: #f59e0b; }
+
+    .card .label { font-size: 0.82rem; color: var(--muted); }
+    .card .value { font-size: 1.75rem; font-weight: 700; margin-top: 4px; }
+
+    .table-wrap {
+      background: var(--surface);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1020px;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+
+    tr:hover { background: #f8fafc; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      margin: 2px 4px 2px 0;
+    }
+
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    .badge-err { background: var(--err-bg); color: var(--err); }
+
+    .loading-box {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Dashboard Cek Master Bahan Baku</h1>
+        <p class="subtitle">Terhubung real-time ke file Excel (.xlsx) View-Only</p>
+      </div>
+      <div class="sync-badge" id="syncInfo">Menghubungkan...</div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabAuditBtn" onclick="switchTab('audit')">Pengecekan Per Periode</button>
+      <button class="tab-btn" id="tabHistoryBtn" onclick="switchTab('history')">Cari Riwayat Lintas Periode</button>
+    </div>
+
+    <!-- VIEW 1: AUDIT PER PERIODE -->
+    <div id="viewAudit">
+      <div class="panel">
+        <div class="controls">
+          <label for="periodSelect"><strong>Periode:</strong></label>
+          <select id="periodSelect" onchange="loadPeriodData(false)"></select>
+
+          <select id="categoryFilter" onchange="renderTable()">
+            <option value="">Semua Kategori</option>
+          </select>
+
+          <select id="statusFilter" onchange="renderTable()">
+            <option value="all">Semua Status</option>
+            <option value="issue">Perlu Dicek / Kurang</option>
+            <option value="ok">Lengkap</option>
+          </select>
+
+          <input type="text" id="searchInput" placeholder="Cari Code, Nama Item, UOM, atau Supplier..." oninput="renderTable()">
+
+          <button class="btn-outline" onclick="exportCsv()">Export CSV</button>
+          <button class="btn-primary" onclick="loadPeriodData(true)">Sync Ulang</button>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <div class="label">Total Item</div>
+          <div class="value" id="statTotal">0</div>
+        </div>
+        <div class="card ok">
+          <div class="label">Data Lengkap</div>
+          <div class="value" id="statOk">0</div>
+        </div>
+        <div class="card err">
+          <div class="label">Perlu Dicek</div>
+          <div class="value" id="statIncomplete">0</div>
+        </div>
+        <div class="card warn">
+          <div class="label">Code Duplikat</div>
+          <div class="value" id="statDuplicate">0</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div id="loadingAudit" class="loading-box">Membaca file Excel master bahan baku...</div>
+        <table id="auditTable" class="hidden">
+          <thead>
+            <tr>
+              <th>Baris</th>
+              <th>Code</th>
+              <th>Nama Item</th>
+              <th>UOM</th>
+              <th>Isi</th>
+              <th>1 Dus Isi</th>
+              <th>Kategori</th>
+              <th>Harga Beli</th>
+              <th>Supplier</th>
+              <th>Status / Catatan</th>
+            </tr>
+          </thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 2: RIWAYAT LINTAS PERIODE -->
+    <div id="viewHistory" class="hidden">
+      <div class="panel">
+        <div class="controls">
+          <input type="text" id="historyQuery" placeholder="Ketik Nama Item atau Code (contoh: Blueband, TASXL, MIE)..." onkeydown="if(event.key==='Enter') runHistorySearch()">
+          <button class="btn-primary" onclick="runHistorySearch()">Cari di Semua Periode</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div id="loadingHistory" class="loading-box hidden">Mencari di seluruh tab periode...</div>
+        <div id="historyEmpty" class="loading-box">Masukkan Nama Item atau Code lalu klik tombol cari untuk melihat riwayat perubahan antar periode.</div>
+        <table id="historyTable" class="hidden">
+          <thead>
+            <tr>
+              <th>Periode</th>
+              <th>Baris</th>
+              <th>Code</th>
+              <th>Nama Item</th>
+              <th>UOM</th>
+              <th>Isi</th>
+              <th>1 Dus Isi</th>
+              <th>Kategori</th>
+              <th>Harga Beli</th>
+              <th>Supplier</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allRows = [];
+    let filteredRows = [];
+
+    window.onload = function () {
+      initDashboard(false);
+    };
+
+    function initDashboard(forceRefresh) {
+      document.getElementById('syncInfo').textContent = 'Menghubungkan...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          const select = document.getElementById('periodSelect');
+          select.innerHTML = '';
+          (res.periods || []).forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p;
+            opt.textContent = p;
+            select.appendChild(opt);
+          });
+
+          if (res.lastSync) {
+            document.getElementById('syncInfo').textContent = 'Sync: ' + res.lastSync + ' WIB';
+          }
+
+          if (res.periods && res.periods.length > 0) {
+            select.value = res.periods[res.periods.length - 1];
+            loadPeriodData(forceRefresh);
+          }
+        })
+        .withFailureHandler(handleError)
+        .getInitialData(forceRefresh);
+    }
+
+    function loadPeriodData(forceRefresh) {
+      const period = document.getElementById('periodSelect').value;
+      if (!period) return;
+
+      document.getElementById('loadingAudit').classList.remove('hidden');
+      document.getElementById('auditTable').classList.add('hidden');
+      document.getElementById('loadingAudit').textContent =
+        forceRefresh ? 'Menyinkronkan ulang dari file Excel asli...' : 'Memuat data periode ' + period + '...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          allRows = res.rows || [];
+          document.getElementById('statTotal').textContent = res.summary.total;
+          document.getElementById('statOk').textContent = res.summary.ok;
+          document.getElementById('statIncomplete').textContent = res.summary.incomplete;
+          document.getElementById('statDuplicate').textContent = res.summary.duplicateCode;
+          if (res.lastSync) {
+            document.getElementById('syncInfo').textContent = 'Sync: ' + res.lastSync + ' WIB';
+          }
+
+          const catSelect = document.getElementById('categoryFilter');
+          const prevCat = catSelect.value;
+          catSelect.innerHTML = '<option value="">Semua Kategori</option>';
+          (res.categories || []).forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = cat;
+            catSelect.appendChild(opt);
+          });
+          catSelect.value = prevCat;
+
+          document.getElementById('loadingAudit').classList.add('hidden');
+          document.getElementById('auditTable').classList.remove('hidden');
+          renderTable();
+        })
+        .withFailureHandler(handleError)
+        .getDataByPeriod(period, forceRefresh);
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const cat = document.getElementById('categoryFilter').value;
+      const status = document.getElementById('statusFilter').value;
+      const tbody = document.getElementById('auditBody');
+      tbody.innerHTML = '';
+
+      filteredRows = allRows.filter(row => {
+        if (cat && row.kategori !== cat) return false;
+        if (status === 'issue' && row.issues.length === 0) return false;
+        if (status === 'ok' && row.issues.length > 0) return false;
+
+        if (!q) return true;
+        return (
+          row.code.toLowerCase().includes(q) ||
+          row.nama.toLowerCase().includes(q) ||
+          row.uom.toLowerCase().includes(q) ||
+          row.supplier.toLowerCase().includes(q)
+        );
+      });
+
+      if (filteredRows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:24px; color:#64748b;">Tidak ada data yang cocok dengan filter.</td></tr>';
+        return;
+      }
+
+      filteredRows.forEach(row => {
+        const tr = document.createElement('tr');
+        const statusHtml = row.issues.length === 0
+          ? '<span class="badge badge-ok">Lengkap</span>'
+          : row.issues.map(iss => `<span class="badge badge-err">${escapeHtml(iss)}</span>`).join('');
+
+        tr.innerHTML = `
+          <td>${row.baris}</td>
+          <td><strong>${escapeHtml(row.code || '-')}</strong></td>
+          <td>${escapeHtml(row.nama || '-')}</td>
+          <td>${escapeHtml(row.uom || '-')}</td>
+          <td>${escapeHtml(row.isi || '-')}</td>
+          <td>${escapeHtml(row.satuDusIsi || '-')}</td>
+          <td>${escapeHtml(row.kategori || '-')}</td>
+          <td>${escapeHtml(row.harga || '-')}</td>
+          <td>${escapeHtml(row.supplier || '-')}</td>
+          <td>${statusHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function switchTab(tab) {
+      const isAudit = tab === 'audit';
+      document.getElementById('viewAudit').classList.toggle('hidden', !isAudit);
+      document.getElementById('viewHistory').classList.toggle('hidden', isAudit);
+      document.getElementById('tabAuditBtn').classList.toggle('active', isAudit);
+      document.getElementById('tabHistoryBtn').classList.toggle('active', !isAudit);
+    }
+
+    function runHistorySearch() {
+      const q = document.getElementById('historyQuery').value.trim();
+      if (!q) return;
+
+      document.getElementById('historyEmpty').classList.add('hidden');
+      document.getElementById('historyTable').classList.add('hidden');
+      document.getElementById('loadingHistory').classList.remove('hidden');
+
+      google.script.run
+        .withSuccessHandler(function (rows) {
+          document.getElementById('loadingHistory').classList.add('hidden');
+          const tbody = document.getElementById('historyBody');
+          tbody.innerHTML = '';
+
+          if (!rows || rows.length === 0) {
+            document.getElementById('historyEmpty').textContent = 'Item "' + q + '" tidak ditemukan di periode mana pun.';
+            document.getElementById('historyEmpty').classList.remove('hidden');
+            return;
+          }
+
+          rows.forEach(r => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><strong>${escapeHtml(r.periode)}</strong></td>
+              <td>${r.baris}</td>
+              <td>${escapeHtml(r.code || '-')}</td>
+              <td>${escapeHtml(r.nama || '-')}</td>
+              <td>${escapeHtml(r.uom || '-')}</td>
+              <td>${escapeHtml(r.isi || '-')}</td>
+              <td>${escapeHtml(r.satuDusIsi || '-')}</td>
+              <td>${escapeHtml(r.kategori || '-')}</td>
+              <td>${escapeHtml(r.harga || '-')}</td>
+              <td>${escapeHtml(r.supplier || '-')}</td>
+            `;
+            tbody.appendChild(tr);
+          });
+
+          document.getElementById('historyTable').classList.remove('hidden');
+        })
+        .withFailureHandler(handleError)
+        .searchItemHistory(q);
+    }
+
+    function exportCsv() {
+      if (!filteredRows.length) return;
+      const period = document.getElementById('periodSelect').value || 'data';
+      const header = ['Baris', 'Code', 'Nama Item', 'UOM', 'Isi', '1 Dus Isi', 'Kategori', 'Harga Beli', 'Supplier', 'Catatan'];
+      const lines = [header.join(',')];
+
+      filteredRows.forEach(r => {
+        const vals = [
+          r.baris, r.code, r.nama, r.uom, r.isi, r.satuDusIsi,
+          r.kategori, r.harga, r.supplier, r.issues.join('; ') || 'Lengkap'
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+        lines.push(vals.join(','));
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Cek_Master_Bahan_Baku_${period}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function handleError(err) {
+      alert('Terjadi error: ' + (err && err.message ? err.message : err));
+      document.getElementById('loadingAudit').classList.add('hidden');
+      document.getElementById('loadingHistory').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
